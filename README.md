@@ -93,14 +93,23 @@ from semantic_view(
 
 ### Config options
 
-All config options are set via `{{ config(...) }}` at the top of your model file.
+Set package-specific config options (`create_or_alter`, `max_staleness`, `sv_materializations`) under `meta` in `{{ config(...) }}`, in a properties YAML file, or via `+meta` in `dbt_project.yml`:
+
+```sql
+{{ config(
+    materialized='semantic_view',
+    meta={'create_or_alter': true, 'max_staleness': '1 hour'}
+) }}
+```
+
+Newer dbt Core versions emit `CustomKeyInConfigDeprecation` for custom top-level config keys and dbt Fusion rejects them (`UnusedConfigKey dbt1060`). Top-level keys are still read as a fallback for backwards compatibility with existing dbt Core projects; if a key is set in both `meta` and the top-level `config`, `meta` takes precedence. `copy_grants` is a built-in dbt-snowflake config and remains at the top level.
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `copy_grants` | bool | `false` | Preserve grants when the view is replaced |
-| `create_or_alter` | bool | `false` | Use `CREATE OR ALTER` instead of `CREATE OR REPLACE` — non-destructive, preserves materializations and grants across runs |
-| `max_staleness` | string | none | Inject a `MAX_STALENESS = '<value>'` clause — required when `sv_materializations` is set; mutually exclusive with a `MAX_STALENESS` clause in the model SQL body |
-| `sv_materializations` | string (YAML) | none | Declarative materialization spec; see below |
+| `copy_grants` | bool | `false` | Preserve grants when the view is replaced (top-level config) |
+| `create_or_alter` | bool | `false` | Use `CREATE OR ALTER` instead of `CREATE OR REPLACE` — non-destructive, preserves materializations and grants across runs (set under `meta`) |
+| `max_staleness` | string | none | Inject a `MAX_STALENESS = '<value>'` clause — required when `sv_materializations` is set; mutually exclusive with a `MAX_STALENESS` clause in the model SQL body (set under `meta`) |
+| `sv_materializations` | string (YAML) | none | Declarative materialization spec; see below (set under `meta`) |
 
 `copy_grants` only applies to `CREATE OR REPLACE`. Snowflake does not support `COPY GRANTS` with `CREATE OR ALTER`.
 
@@ -109,7 +118,7 @@ All config options are set via `{{ config(...) }}` at the top of your model file
 Use `CREATE OR ALTER` when your semantic view has materializations. `CREATE OR REPLACE` drops and recreates the view on every run, which silently removes all attached materializations.
 
 ```sql
-{{ config(materialized='semantic_view', create_or_alter=true) }}
+{{ config(materialized='semantic_view', meta={'create_or_alter': true}) }}
 
 TABLES(fact AS {{ ref('fact_sales') }})
 DIMENSIONS(fact.region as region)
@@ -120,18 +129,19 @@ METRICS(fact.revenue AS SUM(fact.revenue_amount))
 
 Declares one or more materializations on the semantic view. On every `dbt run` the package calls `SYSTEM$MANAGE_SEMANTIC_VIEW_MATERIALIZATIONS_FROM_YAML`, which diffs the desired state against the current state and only adds, updates, or drops what changed.
 
-We highly recommend setting `create_or_alter=true` whenever you use `sv_materializations`. Without it, the model uses `CREATE OR REPLACE`, which drops and recreates the semantic view — and every materialization on it — on each run.
+We highly recommend setting `create_or_alter: true` whenever you use `sv_materializations`. Without it, the model uses `CREATE OR REPLACE`, which drops and recreates the semantic view — and every materialization on it — on each run.
 
-`MAX_STALENESS` is required when using `sv_materializations`. You can set it via the `max_staleness` config key (recommended) or by including the clause directly in the model SQL body.
+`MAX_STALENESS` is required when using `sv_materializations`. You can set it via the `max_staleness` config key under `meta` (recommended) or by including the clause directly in the model SQL body.
 
 The simplest example:
 
 ```sql
 {{ config(
     materialized='semantic_view',
-    create_or_alter=true,
-    max_staleness='1 hour',
-    sv_materializations="""
+    meta={
+        'create_or_alter': true,
+        'max_staleness': '1 hour',
+        'sv_materializations': """
 materializations:
   - name: by_region
     warehouse: MY_WAREHOUSE
@@ -142,6 +152,7 @@ materializations:
       - table: fact
         name: revenue
 """
+    }
 ) }}
 
 TABLES(fact AS {{ ref('fact_sales') }})
@@ -166,9 +177,11 @@ materializations:
 
 {{ config(
     materialized='semantic_view',
-    create_or_alter=true,
-    max_staleness='1 hour',
-    sv_materializations=sv_mats_yaml
+    meta={
+        'create_or_alter': true,
+        'max_staleness': '1 hour',
+        'sv_materializations': sv_mats_yaml
+    }
 ) }}
 
 TABLES(fact AS {{ ref('fact_sales') }})

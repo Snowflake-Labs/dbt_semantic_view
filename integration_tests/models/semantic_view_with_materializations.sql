@@ -24,7 +24,7 @@ materializations:
     warehouse: {{ target.warehouse }}
     dimensions:
       - table: t1
-        name: value
+        name: count
     metrics:
       - table: t1
         name: total_rows
@@ -32,7 +32,7 @@ materializations:
     warehouse: {{ target.warehouse }}
     dimensions:
       - table: t1
-        name: value
+        name: count
     metrics:
       - table: t1
         name: total_rows
@@ -41,11 +41,11 @@ materializations:
     warehouse: {{ target.warehouse }}
     dimensions:
       - table: t1
-        name: value
+        name: count
     metrics:
       - table: t1
         name: total_rows
-    immutable_where: "value < 10"
+    immutable_where: "count < 10"
 {%- endset -%}
 
 {{
@@ -57,7 +57,7 @@ materializations:
 }}
 
 TABLES(t1 AS {{ ref('base_table') }})
-DIMENSIONS(t1.count as value)
-METRICS(t1.total_rows AS SUM(t1.count))
-MAX_STALENESS = '1 hour'
+DIMENSIONS(t1.count AS t1.value)
+METRICS(t1.total_rows AS SUM(t1.value))
 COMMENT='semantic view with materialization for integration test'
+MAX_STALENESS = '1 hour'
