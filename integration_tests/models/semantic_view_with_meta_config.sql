@@ -1,4 +1,4 @@
--- Copyright 2025 Snowflake Inc. 
+-- Copyright 2025 Snowflake Inc.
 -- SPDX-License-Identifier: Apache-2.0
 --
 -- Licensed under the Apache License, Version 2.0 (the "License");
@@ -25,7 +25,7 @@ materializations:
     warehouse: {{ target.warehouse }}
     dimensions:
       - table: t1
-        name: value
+        name: count
     metrics:
       - table: t1
         name: total_rows
@@ -38,11 +38,12 @@ materializations:
             'create_or_alter': true,
             'max_staleness': '1 hour',
             'sv_materializations': sv_mats_yaml,
-        }
+        },
+        post_hook="{{ assert_semantic_view_ddl('alter') }}"
     )
 }}
 
 TABLES(t1 AS {{ ref('base_table') }})
-DIMENSIONS(t1.count as value)
-METRICS(t1.total_rows AS SUM(t1.count))
+DIMENSIONS(t1.count AS t1.value)
+METRICS(t1.total_rows AS SUM(t1.value))
 COMMENT='semantic view configured through meta for integration test'

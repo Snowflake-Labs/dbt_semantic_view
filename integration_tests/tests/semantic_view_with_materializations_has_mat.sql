@@ -31,7 +31,7 @@
   {%- if row[0] | upper == 'TEST_MAT_FILTERED_BY_VALUE' -%}
     {%- do filtered_found.append(1) -%}
   {%- endif -%}
-  {%- if row[0] | upper == 'TEST_MAT_IMMUTABLE_BY_VALUE' and 'value < 10' in (row[7] | lower) -%}
+  {%- if row[0] | upper == 'TEST_MAT_IMMUTABLE_BY_VALUE' and 'count < 10' in (row[7] | lower) -%}
     {%- do immutable_found.append(1) -%}
   {%- endif -%}
 {%- endfor -%}
